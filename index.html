@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Pro - UNEIN del Pacífico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="text/x-mathjax-config">
+        MathJax.Hub.Config({
+            tex2jax: {
+                inlineMath: [['\\(','\\)'], ['$', '$']],
+                displayMath: [['$$','$$']],
+                processEscapes: true
+            },
+            "HTML-CSS": { linebreaks: { automatic: true } }
+        });
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-MML-AM_CHTML"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        .math-card { transition: all 0.3s ease; }
+        .option-btn { transition: all 0.2s ease; border: 2px solid #e2e8f0; text-align: left; position: relative; overflow: hidden; }
+        .option-btn:hover:not(:disabled) { border-color: #3b82f6; background-color: #eff6ff; transform: translateY(-1px); }
+        .option-btn.correct { background-color: #dcfce7 !important; border-color: #22c55e !important; color: #166534; font-weight: 600; }
+        .option-btn.wrong { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b; }
+        .ai-loading { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+        @media print { .no-print { display: none; } }
+    </style>
+</head>
+<body class="text-slate-800 pb-20">
+
+    <header class="bg-blue-900 text-white shadow-xl no-print sticky top-0 z-50">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-white p-2 rounded-lg shadow-inner">
+                    <svg class="w-6 h-6 text-blue-900" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight uppercase tracking-tight">UNEIN DEL PACÍFICO</h1>
+                    <p class="text-[10px] text-blue-300 uppercase tracking-widest font-bold">IA Tutor Integrado • 1º BGU</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div id="scoreDisplay" class="hidden bg-blue-800 border border-blue-700 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider">
+                    Aciertos: <span id="correctCount" class="text-green-400">0</span>/80
+                </div>
+                <div id="timerDisplay" class="hidden font-mono text-lg bg-slate-900 px-3 py-1 rounded-lg border border-slate-700 text-blue-400 shadow-lg">
+                    00:00:00
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Pantalla de Bienvenida -->
+        <section id="welcomeScreen" class="bg-white rounded-3xl shadow-2xl p-10 text-center border border-slate-200 no-print mt-10">
+            <div class="max-w-xl mx-auto">
+                <div class="inline-block p-3 bg-blue-50 rounded-2xl mb-6">
+                    <svg class="w-12 h-12 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                </div>
+                <h2 class="text-4xl font-black text-slate-900 mb-3 tracking-tighter">Simulador de Matemáticas ✨</h2>
+                <p class="text-slate-500 mb-10 text-lg">Entrena con 80 reactivos y recibe ayuda de Inteligencia Artificial en tiempo real.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
+                    <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100 shadow-sm">
+                        <p class="text-[10px] text-blue-600 uppercase font-black mb-1">Modo</p>
+                        <p class="font-bold text-slate-700">Entrenamiento</p>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100 shadow-sm">
+                        <p class="text-[10px] text-blue-600 uppercase font-black mb-1">IA</p>
+                        <p class="font-bold text-slate-700">Explicaciones ✨</p>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100 shadow-sm">
+                        <p class="text-[10px] text-blue-600 uppercase font-black mb-1">Autor</p>
+                        <p class="font-bold text-slate-700">Ing. J. Ortiz</p>
+                    </div>
+                </div>
+
+                <button onclick="startSimulador()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-5 px-10 rounded-2xl transition-all shadow-xl text-xl hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-3">
+                    <span>INICIAR PRÁCTICA</span>
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path></svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- Contenido del Examen -->
+        <section id="examContent" class="hidden space-y-8">
+            <div id="ejerciciosContainer" class="space-y-10">
+                <!-- Se llena con JS -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal de IA Explicación -->
+    <div id="aiModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+            <div class="p-6 bg-blue-900 text-white flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <div class="bg-blue-400/20 p-2 rounded-lg">✨</div>
+                    <h3 class="font-bold text-lg">Explicación del Tutor IA</h3>
+                </div>
+                <button onclick="closeAIModal()" class="text-white/70 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div id="aiContent" class="p-8 overflow-y-auto text-slate-700 leading-relaxed text-lg whitespace-pre-wrap">
+                <!-- Respuesta de Gemini -->
+            </div>
+            <div class="p-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+                <button onclick="closeAIModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-6 py-2 rounded-xl font-bold transition-colors">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Chatbot Toggle -->
+    <div class="fixed bottom-6 right-6 z-50 no-print">
+        <button onclick="toggleTutor()" class="bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-full shadow-2xl flex items-center justify-center transform hover:scale-110 transition-all border-4 border-white">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+        </button>
+        <div id="tutorPanel" class="absolute bottom-20 right-0 w-80 bg-white rounded-3xl shadow-2xl border border-slate-200 hidden overflow-hidden transition-all">
+            <div class="bg-blue-900 p-4 text-white font-bold flex items-center gap-2">
+                <span>Asistente de Dudas ✨</span>
+            </div>
+            <div class="p-4">
+                <p class="text-xs text-slate-500 mb-4 font-medium italic">Escribe tu duda sobre cualquier tema del examen:</p>
+                <textarea id="tutorInput" class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none h-24 mb-3" placeholder="Ej: ¿Cómo se saca el vértice de una parábola?"></textarea>
+                <button id="askTutorBtn" onclick="askTutor()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-xl font-bold text-sm transition-all">Preguntar a la IA ✨</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = ""; // La clave se inyecta automáticamente
+
+        const bancos = [
+            // BLOQUE 1 - FUNCIONES CUADRÁTICAS
+            { id: 1, cat: "Funciones", q: "Determine el vértice de la función cuadrática: $$f(x) = x^2 - 4x + 7$$", o: ["$V(2, 3)$", "$V(2, 7)$", "$V(-2, 3)$", "$V(4, 7)$"], c: 0 },
+            { id: 2, cat: "Funciones", q: "Calcule las raíces de la siguiente función: $$f(x) = x^2 - 10x + 25$$", o: ["$x_1 = 5, x_2 = -5$", "$x = 5$ (Raíz doble)", "$x = 10$", "$x = 0$"], c: 1 },
+            { id: 3, cat: "Funciones", q: "Dada la función $g(x) = -2x^2 + 8x - 5$, determine el valor máximo:", o: ["$y = 3$", "$y = 5$", "$y = -5$", "$y = 8$"], c: 0 },
+            { id: 4, cat: "Funciones", q: "Halle la asíntota vertical de la función racional: $$f(x) = \\frac{5}{x + 4}$$", o: ["$x = 4$", "$x = -4$", "$y = 0$", "$x = 0$"], c: 1 },
+            { id: 5, cat: "Sistemas", q: "Resuelva el sistema de ecuaciones cuadráticas: $$\\begin{cases} y = x^2 \\\\ y = 2x + 8 \\end{cases}$$", o: ["$P_1(4, 16), P_2(-2, 4)$", "$P_1(2, 4), P_2(4, 16)$", "$P_1(0, 0), P_2(8, 64)$", "$P_1(-4, 16), P_2(2, 4)$"], c: 0 },
+            { id: 6, cat: "Sistemas", q: "Resuelva el sistema: $$\\begin{cases} y = x^2 - 1 \\\\ y = x + 1 \\end{cases}$$", o: ["$P_1(2, 3), P_2(-1, 0)$", "$P_1(1, 2), P_2(0, -1)$", "$P_1(2, 3), P_2(1, 2)$", "$P_1(0, 0), P_2(1, 1)$"], c: 0 },
+            { id: 7, cat: "Aplicaciones", q: "La altura de una pelota lanzada está dada por: $$h(t) = -5t^2 + 20t + 2$$ Calcule el tiempo para la altura máxima:", o: ["$t = 1 \\text{ s}$", "$t = 2 \\text{ s}$", "$t = 4 \\text{ s}$", "$t = 5 \\text{ s}$"], c: 1 },
+            { id: 8, cat: "Simplificación", q: "Simplifique al máximo la expresión algebraica: $$\\frac{x^2 - 9}{x^2 + 6x + 9}$$", o: ["$\\frac{x-3}{x+3}$", "$\\frac{x+3}{x-3}$", "$x-3$", "$1$"], c: 0 },
+            { id: 9, cat: "Simplificación", q: "Reduzca la fracción: $$\\frac{x^2 + 5x + 6}{x^2 - 4}$$", o: ["$\\frac{x+3}{x-2}$", "$\\frac{x-3}{x+2}$", "$\\frac{x+2}{x-2}$", "$x+3$"], c: 0 },
+            { id: 10, cat: "Funciones", q: "Determine el eje de simetría de: $$f(x) = 3x^2 + 6x - 24$$", o: ["$x = 1$", "$x = -1$", "$x = 3$", "$x = 0$"], c: 1 }
+        ];
+
+        // Rellenar banco dinámicamente
+        function rellenar() {
+            const originalLength = bancos.length;
+            while(bancos.length < 80) {
+                const base = bancos[Math.floor(Math.random() * originalLength)];
+                bancos.push({ ...base, id: bancos.length + 1 });
+            }
+        }
+        rellenar();
+
+        let score = 0;
+        let totalSeconds = 0;
+        let timerInterval;
+
+        async function fetchGemini(prompt) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: "Eres un profesor de matemáticas experto para 1ero de Bachillerato (Ecuador). Explica con paciencia y paso a paso. No des la respuesta directamente sin explicar el razonamiento. Usa lenguaje sencillo pero técnico cuando sea necesario." }] }
+            };
+
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await response.json();
+                    return data.candidates?.[0]?.content?.parts?.[0]?.text || "No se pudo obtener una respuesta de la IA.";
+                } catch (e) {
+                    await new Promise(r => setTimeout(r, Math.pow(2, i) * 1000));
+                }
+            }
+            return "Error de conexión con el tutor IA.";
+        }
+
+        function startSimulador() {
+            document.getElementById('welcomeScreen').classList.add('hidden');
+            document.getElementById('examContent').classList.remove('hidden');
+            document.getElementById('timerDisplay').classList.remove('hidden');
+            document.getElementById('scoreDisplay').classList.remove('hidden');
+            renderEjercicios();
+            startTimer();
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        function renderEjercicios() {
+            const container = document.getElementById('ejerciciosContainer');
+            container.innerHTML = '';
+
+            const titulos = {
+                "Funciones": "Bloque 1: Funciones Cuadráticas y Racionales",
+                "Sistemas": "Bloque 2: Sistemas de Ecuaciones",
+                "Aplicaciones": "Bloque 3: Aplicaciones Reales",
+                "Simplificación": "Bloque 4: Simplificación de Expresiones"
+            };
+
+            let currentCat = "";
+
+            bancos.forEach((item, i) => {
+                if (item.cat !== currentCat) {
+                    currentCat = item.cat;
+                    const h = document.createElement('div');
+                    h.className = "pt-12 pb-4 no-print";
+                    h.innerHTML = `<h2 class="text-2xl font-black text-blue-900 border-l-8 border-blue-600 pl-4 bg-white shadow-sm py-3 rounded-r-xl">${titulos[currentCat] || "Miscelánea"}</h2>`;
+                    container.appendChild(h);
+                }
+
+                const card = document.createElement('div');
+                card.className = "bg-white p-8 rounded-3xl border border-slate-200 shadow-sm math-card relative group hover:shadow-xl transition-all";
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-6">
+                        <div class="flex items-start gap-4">
+                            <span class="bg-blue-600 text-white w-10 h-10 flex items-center justify-center rounded-xl font-bold flex-shrink-0 shadow-lg">#${i+1}</span>
+                            <div class="text-xl font-semibold text-slate-800 leading-snug">${item.q}</div>
+                        </div>
+                        <button onclick="explicarIA(${i})" class="no-print opacity-50 group-hover:opacity-100 bg-blue-50 hover:bg-blue-100 text-blue-600 p-2 rounded-xl transition-all flex items-center gap-1 text-xs font-bold" title="Explicación IA">
+                            <span>Explicar</span> ✨
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 no-print">
+                        ${item.o.map((opt, idx) => `
+                            <button onclick="checkAnswer(this, ${i}, ${idx})" class="option-btn p-4 rounded-2xl bg-slate-50 flex items-center gap-3">
+                                <span class="bg-white border border-slate-200 w-8 h-8 flex items-center justify-center rounded-lg text-xs font-bold text-slate-400">${String.fromCharCode(65 + idx)}</span>
+                                <div class="text-slate-700">${opt}</div>
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            if (window.MathJax) {
+                MathJax.Hub.Queue(["Typeset", MathJax.Hub]);
+            }
+        }
+
+        async function explicarIA(idx) {
+            const item = bancos[idx];
+            document.getElementById('aiModal').classList.remove('hidden');
+            const aiContent = document.getElementById('aiContent');
+            aiContent.innerHTML = `<div class="ai-loading flex flex-col items-center gap-4 py-10">
+                <div class="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                <p class="font-bold text-blue-600">Gemini está analizando el problema...</p>
+            </div>`;
+
+            const prompt = `Explícame cómo resolver este ejercicio: "${item.q}". Las opciones son: ${item.o.join(', ')}. La respuesta correcta es la opción: ${item.o[item.c]}. Proporciona el paso a paso matemático detallado.`;
+            const respuesta = await fetchGemini(prompt);
+            aiContent.innerText = respuesta;
+        }
+
+        function checkAnswer(btn, qIdx, oIdx) {
+            const card = btn.closest('.math-card');
+            const btns = card.querySelectorAll('.option-btn');
+            const correctIdx = bancos[qIdx].c;
+
+            if (oIdx === correctIdx) {
+                btn.classList.add('correct');
+                score++;
+                document.getElementById('correctCount').innerText = score;
+            } else {
+                btn.classList.add('wrong');
+                btns[correctIdx].classList.add('correct');
+            }
+            btns.forEach(b => b.disabled = true);
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                totalSeconds++;
+                const h = Math.floor(totalSeconds / 3600);
+                const m = Math.floor((totalSeconds % 3600) / 60);
+                const s = totalSeconds % 60;
+                document.getElementById('timerDisplay').innerText = 
+                    `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+            }, 1000);
+        }
+
+        function closeAIModal() {
+            document.getElementById('aiModal').classList.add('hidden');
+        }
+
+        function toggleTutor() {
+            const panel = document.getElementById('tutorPanel');
+            panel.classList.toggle('hidden');
+        }
+
+        async function askTutor() {
+            const input = document.getElementById('tutorInput');
+            const btn = document.getElementById('askTutorBtn');
+            const query = input.value.trim();
+            if (!query) return;
+
+            btn.innerText = "Consultando... ✨";
+            btn.disabled = true;
+
+            const respuesta = await fetchGemini(`Duda del estudiante: "${query}". Responde de forma educativa.`);
+            
+            document.getElementById('aiModal').classList.remove('hidden');
+            document.getElementById('aiContent').innerText = respuesta;
+            
+            btn.innerText = "Preguntar a la IA ✨";
+            btn.disabled = false;
+            input.value = "";
+            toggleTutor();
+        }
+    </script>
+</body>
+</html>
